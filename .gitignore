@@ -1,0 +1,6 @@
+.gradle
+.kotlin
+.idea
+build
+src/**/*.txt
+session_cookie.txt
