@@ -5,32 +5,29 @@ import println
 import readInput
 
 fun main() {
-    fun matchesBarcode(instructions: String, barcode: String): Boolean {
-        if (instructions.isEmpty()) return false
-        return barcode.indices.all { i -> barcode[i] == instructions[i % instructions.length] || barcode[i] == '?' }
+    fun searchLength(barcode: String, length: Int): String? {
+        val instructions = CharArray(length)
+        for (instruction in instructions.indices) {
+            // Get every color that this instruction would match
+            val colorsAtPeriod =
+                (instruction until barcode.length step length).map { barcode[it] }.filter { it != '?' }.toSet()
+
+            // If there are multiple colors then this period length is not possible
+            if (colorsAtPeriod.size > 1) return null
+
+            // It could be that every matching position is a ? so we need to replace it with some color
+            instructions[instruction] = colorsAtPeriod.firstOrNull() ?: 'r'
+        }
+        return instructions.concatToString()
     }
 
     fun search(barcode: String): String {
-        var bestResult = "0".repeat(barcode.length + 1)
-
-        fun searchForInstructions(barcode: String, currentInstructions: String): String {
-            if (currentInstructions.length >= bestResult.length) return "failed"
-            if (matchesBarcode(currentInstructions, barcode)) return currentInstructions
-            val colors = setOf('r', 'o', 'y', 'g', 'b', 'v')
-
-            val candidates =
-                if (barcode[currentInstructions.length] != '?') setOf(barcode[currentInstructions.length]) else colors
-
-            for (candidate in candidates) {
-                val result = searchForInstructions(barcode, currentInstructions + candidate)
-                if (result.length < bestResult.length && result != "failed") bestResult = result
-            }
-            return "failed"
+        for (length in 1 until barcode.length) {
+            searchLength(barcode, length)?.let { return it }
         }
 
-        searchForInstructions(barcode, "")
-
-        return bestResult
+        // There is no possible period so the instructions are equal to the barcode
+        return barcode
     }
 
     fun part1(input: List<String>): Int {
@@ -44,8 +41,9 @@ fun main() {
     }
 
     val testInput = readInput("day04/day04_test")
-//    check(part1(testInput), 16)
-    check(part2(testInput), 16)
+    check(part1(testInput), 16)
+    val testInput2 = readInput("day04/day04_test2")
+    check(part2(testInput2), 16)
 
     val input = readInput("day04/day04")
     part1(input).println()
