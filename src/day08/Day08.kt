@@ -22,6 +22,7 @@ fun main() {
     }
 
     fun part2(input: List<String>): String {
+        val startOffset = "100000000000000"
         return ""
     }
 
