@@ -7,7 +7,7 @@ import println
 import readInput
 
 fun main() {
-    val connections =
+    val shapes =
         mapOf(
             '|' to setOf(0 to -1, 0 to 1),
             '-' to setOf(-1 to 0, 1 to 0),
@@ -20,49 +20,35 @@ fun main() {
     fun possibleNeighbors(board: List<String>, position: Pair<Int, Int>): Set<Pair<Int, Int>> {
         val directions = setOf(0 to -1, 1 to 0, 0 to 1, -1 to 0)
         val neighbors = mutableSetOf<Pair<Int, Int>>()
+
         for (direction in directions) {
             val current = position + direction
-            val currentTile = board.getOrNull(current.second)?.getOrNull(current.first)
-
-            if (currentTile != null) {
+            board.getOrNull(current.second)?.getOrNull(current.first)?.let { currentTile ->
                 if (currentTile == '.') neighbors.add(current)
-                else if (currentTile in connections) {
-                    val conns = connections.getOrElse(currentTile) { setOf() }
-                    for (conn in conns) {
-                        if (conn + current == position) neighbors.add(current)
-                    }
-                }
+                else shapes[currentTile]?.forEach { if (it + current == position) neighbors.add(current) }
             }
         }
 
-        if(neighbors.map { board[it.second][it.first] }.filter { it in connections.keys }.size == 2) {
-            return neighbors.filter { board[it.second][it.first] in connections }.toSet()
+        if (neighbors.map { board[it.second][it.first] }.filter { it in shapes.keys }.size == 2) {
+            return neighbors.filter { board[it.second][it.first] in shapes }.toSet()
         }
 
         return neighbors
     }
 
     fun calculateScore(board: List<String>): Long {
-        val timePerShape = mapOf(
-            '|' to 2L,
-            '-' to 3L,
-            'F' to 5L,
-            '7' to 7L,
-            'L' to 11L,
-            'J' to 13L
-        )
+        val timePerShape = mapOf('|' to 2L, '-' to 3L, 'F' to 5L, '7' to 7L, 'L' to 11L, 'J' to 13L)
 
-        var sum = 0L
-        board.forEachIndexed { rowIndex, row ->
-            row.forEachIndexed { colIndex, value ->
+        return board.mapIndexed { rowIndex, row ->
+            row.mapIndexed { colIndex, value ->
                 if (board[rowIndex][colIndex] !in listOf('.', '#')) {
                     val factor = 1 + rowIndex + (colIndex * 1000L)
-                    sum += timePerShape[value]!! * factor
+                    timePerShape.getOrDefault(value, 0) * factor
+                } else {
+                    0
                 }
-            }
-        }
-
-        return sum
+            }.sum()
+        }.sum()
     }
 
     fun part1(input: List<String>): Long {
@@ -78,7 +64,7 @@ fun main() {
                             changed = true
                             // select correct shape
                             val directions = neighbors.map { it - (colIndex to rowIndex) }.toSet()
-                            val shape = connections.entries.first { it.value == directions }.key
+                            val shape = shapes.entries.first { it.value == directions }.key
                             grid[rowIndex] = grid[rowIndex].replaceRange(colIndex, colIndex + 1, shape.toString())
                         }
                     }
