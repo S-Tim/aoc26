@@ -29,6 +29,7 @@ fun main() {
             }
         }
 
+        // If two connections are already fixed, ignore other unknown tile neighbors
         if (neighbors.map { board[it.second][it.first] }.filter { it in shapes.keys }.size == 2) {
             return neighbors.filter { board[it.second][it.first] in shapes }.toSet()
         }
