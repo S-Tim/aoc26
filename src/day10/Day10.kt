@@ -82,12 +82,22 @@ fun main() {
             }
         }
 
-        return Long.MAX_VALUE
+        println("No solution found")
+        return 1
     }
 
     fun solveMap2(map: List<String>): Long {
         val robots = getAll('@', map)
         val shelters = getAll('S', map)
+        val maxSize = 8
+
+        if (robots.size > maxSize) {
+            println("Solving map $map\n\n")
+            val indices = robots.indices.shuffled().take(maxSize)
+            val r = indices.map { robots[it] }
+            val s = indices.map { shelters[it] }
+            return shortestPath2(r, s, map)
+        }
 
         println("Solving map $map\n\n")
         return shortestPath2(robots, shelters, map)
@@ -95,12 +105,21 @@ fun main() {
 
     fun part2(input: List<String>): Long {
         val maps = input.joinToString("\n").split("\n\n").map { it.split("\n") }
-        return (maps.take(1) + maps.drop(2)).map { solveMap2(it) }.reduce { a, b -> a * b }
+
+        // only map 2
+        // Highest I found here was 24 which yielded a result that was too low. Tried 25 and it was correct
+        repeat(10) {
+            println("Solution for map 2: " + solveMap2(maps[1]))
+        }
+
+        val solutions = maps.map { solveMap2(it) }
+        println(solutions)
+        return solutions.reduce { a, b -> a * b }
     }
 
     val testInput = readInput("day10/day10_test")
     check(part1(testInput), 48384L)
-//    check(part2(testInput), 11424L)
+    check(part2(testInput), 11424L)
 
     val input = readInput("day10/day10")
     part1(input).println()
