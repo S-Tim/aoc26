@@ -4,6 +4,7 @@ import check
 import plus
 import println
 import readInput
+import java.util.PriorityQueue
 
 fun main() {
     // up, down, left, right
@@ -59,14 +60,35 @@ fun main() {
         return maps.map { solveMap(it) }.reduce { a, b -> a * b }
     }
 
+    fun buildDistanceMap(shelters: List<Pair<Int, Int>>, map: List<String>): Map<Pair<Int, Int>, Int> {
+        val distances = shelters.associateWith { 0 }.toMutableMap()
+        val open = ArrayDeque(shelters)
+
+        while (open.isNotEmpty()) {
+            val current = open.removeFirst()
+            val nextDistance = distances.getValue(current) + 1
+            for (neighbor in map.getNeighbors(current)) {
+                if (distances.putIfAbsent(neighbor, nextDistance) == null) {
+                    open.addLast(neighbor)
+                }
+            }
+        }
+
+        return distances
+    }
+
     fun shortestPath2(from: List<Pair<Int, Int>>, to: List<Pair<Int, Int>>, map: List<String>): Long {
-        val open = ArrayDeque(listOf(from to 0L))
+        val open = PriorityQueue<Triple<List<Pair<Int, Int>>, Long, Int>>(
+            compareBy { it.second + it.third }
+        )
+        open.add(Triple(from, 0L, Integer.MAX_VALUE))
         val visited = mutableSetOf<List<Pair<Int, Int>>>()
         val neighborMap =
             map.indices.flatMap { i -> map[0].indices.map { j -> j to i } }.associateWith { map.getNeighbors(it) }
+        val distanceMap = buildDistanceMap(to, map)
 
         while (open.isNotEmpty()) {
-            val (current, steps) = open.removeFirst()
+            val (current, steps, heuristic) = open.remove()
             if (current == to) return steps
             if (visited.contains(current)) continue
             visited.add(current)
@@ -74,11 +96,11 @@ fun main() {
             directions.forEach { direction ->
                 val newPosition = mutableListOf<Pair<Int, Int>>()
                 current.forEach { robot ->
-//                    val neighbors = map.getNeighbors(robot)
                     val neighbors = neighborMap[robot]!!
                     if (robot + direction in neighbors) newPosition.add(robot + direction) else newPosition.add(robot)
                 }
-                open.add(newPosition to steps + 1)
+                val heuristic = newPosition.maxOf { distanceMap[it]!! }
+                open.add(Triple(newPosition, steps + 1, heuristic))
             }
         }
 
@@ -89,31 +111,12 @@ fun main() {
     fun solveMap2(map: List<String>): Long {
         val robots = getAll('@', map)
         val shelters = getAll('S', map)
-        val maxSize = 8
-
-        if (robots.size > maxSize) {
-            println("Solving map $map\n\n")
-            val indices = robots.indices.shuffled().take(maxSize)
-            val r = indices.map { robots[it] }
-            val s = indices.map { shelters[it] }
-            return shortestPath2(r, s, map)
-        }
-
-        println("Solving map $map\n\n")
         return shortestPath2(robots, shelters, map)
     }
 
     fun part2(input: List<String>): Long {
         val maps = input.joinToString("\n").split("\n\n").map { it.split("\n") }
-
-        // only map 2
-        // Highest I found here was 24 which yielded a result that was too low. Tried 25 and it was correct
-        repeat(10) {
-            println("Solution for map 2: " + solveMap2(maps[1]))
-        }
-
         val solutions = maps.map { solveMap2(it) }
-        println(solutions)
         return solutions.reduce { a, b -> a * b }
     }
 
